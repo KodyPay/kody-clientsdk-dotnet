@@ -108,8 +108,8 @@ jobs:
         id: nuget
         uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1.2.0
         with:
-          # nuget.org profile name of the policy's creator.
-          user: ${{ vars.NUGET_USER }}
+          # nuget.org profile name of the Trusted Publishing policy creator (not secret).
+          user: Kody-Backend
       - name: Publish to NuGet
         run: dotnet nuget push ./*.nupkg --api-key "${NUGET_API_KEY}" --source https://api.nuget.org/v3/index.json --skip-duplicate
         env:
