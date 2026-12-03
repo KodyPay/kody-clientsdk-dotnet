@@ -78,7 +78,9 @@ jobs:
         with:
           dotnet-version: '8.0.x'
       - name: Pack
-        run: dotnet pack dotnet8 --configuration Release --locked-mode -p:PackageVersion="${VERSION}" --output dist
+        run: |
+          dotnet restore dotnet8 --locked-mode
+          dotnet pack dotnet8 --configuration Release --no-restore -p:PackageVersion="${VERSION}" --output dist
         env:
           VERSION: ${{ needs.version.outputs.version }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
