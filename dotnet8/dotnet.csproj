@@ -28,7 +28,7 @@
         <NoWarn>$(NoWarn);CS1591;CS8981</NoWarn>
         <!-- A version derived from buf.gen.yaml that does not exist must fail the
              restore, not silently resolve a higher one. -->
-        <WarningsAsErrors>$(WarningsAsErrors);NU1603</WarningsAsErrors>
+        <WarningsAsErrors>$(WarningsAsErrors);NU1601;NU1603</WarningsAsErrors>
     </PropertyGroup>
 
     <ItemGroup>
