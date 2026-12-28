@@ -21,7 +21,6 @@ Available languages:
 The advantages of using the Kody Client library instead of a REST API are:
 - Maintained by Kody.
 - Built-in authentication and increased security.
-- Built-in retries.
 - Idiomatic for each language.
 - Quicker development.
 - Backwards compatibility with new versions.
@@ -48,17 +47,25 @@ Add the SDK to your `.csproj` file:
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="kody-dotnet8-client" Version="1.6.3" />
+    <PackageReference Include="kody-dotnet8-client" Version="1.8.22" />
   </ItemGroup>
 
 </Project>
 ```
 
-Then restore the dependencies:
+See [NuGet](https://www.nuget.org/packages/kody-dotnet8-client) for the latest version. Then restore the dependencies:
 
 ```bash
 dotnet restore
 ```
+
+The API types are in `Com.Kodypay.Grpc.*` namespaces:
+
+| Namespace | Services |
+| --- | --- |
+| `Com.Kodypay.Grpc.Ecom.V1` | Online payments and token payments |
+| `Com.Kodypay.Grpc.Pay.V1` | Terminal payments and terminal card tokens |
+| `Com.Kodypay.Grpc.Preauth.V1` | Pre-authorisations |
 
 ## Authentication
 
@@ -68,8 +75,12 @@ These credentials will be provided during onboarding. You will receive a **test 
 
 ### Host names
 
-- Development and test: `https://grpc-staging.kodypay.com`
-- Live: `https://grpc.kodypay.com`
+Use the endpoint of your store's region:
+
+| Region | Development and test | Live |
+| --- | --- | --- |
+| Asia-Pacific | `https://grpc-staging-ap.kodypay.com` | `https://grpc-ap.kodypay.com` |
+| Europe | `https://grpc-staging-eu.kodypay.com` | `https://grpc-eu.kodypay.com` |
 
 ## Documentation
 
@@ -78,109 +89,59 @@ For complete API documentation, examples, and integration guides, please visit:
 
 ## Sample Code
 
-### Example – Get Terminals, Orders, Inventory and Update Order Status
+### Example – List the terminals of a store
 
 ```csharp
 using System;
+using System.Threading.Tasks;
+using Com.Kodypay.Grpc.Pay.V1;
 using Grpc.Core;
 using Grpc.Net.Client;
-using Com.Kodypay.Grpc.Pay.V1;
-using Com.Kodypay.Grpc.Ordering.V1;
-using static Com.Kodypay.Grpc.Ordering.V1.Order.Types;
 
 class Program
 {
-    private const string Host = "grpc.kodypay.com";
-    private const string StoreId = "YOUR_STORE_ID"; // Use your Kody store ID
-    private const string ApiKey = "YOUR_API_KEY"; // Use your API key
-
-    static void Main(string[] args)
+    static async Task<int> Main()
     {
-        var channel = GrpcChannel.ForAddress($"https://{Host}");
-        var headers = new Metadata { { "X-API-Key", ApiKey } };
+        // Replace the placeholders with your own values, or set the environment variables.
+        // HOSTNAME is the regional host without a scheme, e.g. grpc-staging-eu.kodypay.com.
+        string hostname = Environment.GetEnvironmentVariable("KODY_HOSTNAME") ?? "HOSTNAME";
+        string apiKey = Environment.GetEnvironmentVariable("KODY_API_KEY") ?? "API_KEY";
+        string storeId = Environment.GetEnvironmentVariable("KODY_STORE_ID") ?? "STORE_ID";
 
-        GetTerminals(StoreId, channel, headers);
-        GetOrders(StoreId, channel, headers);
-        UpdateOrderStatus("Completed", channel, headers);
-        GetInventory(StoreId, channel, headers);
-    }
-
-    private static void GetTerminals(string storeId, GrpcChannel channel, Metadata headers)
-    {
+        using var channel = GrpcChannel.ForAddress($"https://{hostname}");
         var client = new KodyPayTerminalService.KodyPayTerminalServiceClient(channel);
-        var request = new TerminalsRequest { StoreId = storeId };
-        var response = client.Terminals(request, headers);
+        var metadata = new Metadata { { "X-API-Key", apiKey } };
 
-        Console.WriteLine($"Terminals for Store ID: {storeId}");
-        foreach (var terminal in response.Terminals)
+        try
         {
-            Console.WriteLine($"Terminal ID: {terminal.TerminalId} - Online: {(terminal.Online ? "Yes" : "No")}");
+            var request = new TerminalsRequest { StoreId = storeId };
+            var response = await client.TerminalsAsync(request, metadata, deadline: DateTime.UtcNow.AddSeconds(30));
+
+            foreach (var terminal in response.Terminals)
+            {
+                Console.WriteLine($"Terminal ID: {terminal.TerminalId}, online: {terminal.Online}");
+            }
+            return 0;
         }
-    }
-
-    private static void GetOrders(string storeId, GrpcChannel channel, Metadata headers)
-    {
-        var client = new OrderService.OrderServiceClient(channel);
-        var request = new GetOrdersRequest { StoreId = storeId };
-        var response = client.GetOrders(request, headers);
-
-        Console.WriteLine($"Orders for Store ID: {storeId}");
-        foreach (var order in response.Orders)
+        catch (RpcException ex)
         {
-            Console.WriteLine($"Order ID: {order.OrderId}, Status: {order.Status}");
-            foreach (var itemOrCombo in order.Items)
-            {
-                if (itemOrCombo.TypeCase == OrderItemOrCombo.TypeOneofCase.Item)
-                {
-                    var item = itemOrCombo.Item;
-                    Console.WriteLine($"  Item: {item.ItemId}, Quantity: {item.Quantity}");
-                }
-                else if (itemOrCombo.TypeCase == OrderItemOrCombo.TypeOneofCase.Combo)
-                {
-                    var combo = itemOrCombo.Combo;
-                    Console.WriteLine($"  Combo: {combo.ComboId}, Quantity: {combo.Quantity}");
-                }
-            }
-        }
-    }
-
-    private static void UpdateOrderStatus(string status, GrpcChannel channel, Metadata headers)
-    {
-        var client = new OrderService.OrderServiceClient(channel);
-        var request = new UpdateOrderStatusRequest
-        {
-            StoreId = "store123",
-            OrderId = "order456",
-            NewStatus = Enum.Parse<OrderStatus>(status, true)
-        };
-
-        var response = client.UpdateOrderStatus(request, headers);
-        Console.WriteLine($"Order ID: {"order456"} updated to status: {status}");
-    }
-
-    private static void GetInventory(string storeId, GrpcChannel channel, Metadata headers)
-    {
-        var client = new InventoryService.InventoryServiceClient(channel);
-        var request = new GetInventoryRequest { StoreId = storeId };
-        var response = client.GetInventory(request, headers);
-
-        Console.WriteLine($"Inventory for Store ID: {storeId}");
-        foreach (var inventoryItemOrCombo in response.Items)
-        {
-            if (inventoryItemOrCombo.TypeCase == InventoryItemOrCombo.TypeOneofCase.Item)
-            {
-                var item = inventoryItemOrCombo.Item;
-                Console.WriteLine($"  Item: {item.ItemId}, Name: {item.Name}");
-            }
-            else if (inventoryItemOrCombo.TypeCase == InventoryItemOrCombo.TypeOneofCase.Combo)
-            {
-                var combo = inventoryItemOrCombo.Combo;
-                Console.WriteLine($"  Combo: {combo.ComboId}, Name: {combo.Name}");
-            }
+            // Rejected requests, authentication errors, timeouts and network errors.
+            Console.Error.WriteLine($"Request failed: {ex.StatusCode} - {ex.Status.Detail}");
+            return 1;
         }
     }
 }
 ```
+
+The [samples](https://github.com/KodyPay/kody-clientsdk-dotnet/tree/main/samples) folder has a runnable project for each API call.
+
+### Things to know
+
+- **Errors:** a rejected request, an authentication error or a timeout throws `RpcException`. Read `StatusCode` and `Status.Detail`. The result of a payment is in the response: always check its `Status`.
+- **Deadlines:** calls have no time limit by default. Pass a `deadline` on every call, and allow several minutes when a customer pays on a terminal.
+- **Retries:** after a timeout the outcome is unknown. Read the payment's status first, or retry with the same `IdempotencyUuid`.
+- **Streams:** read a stream to its end. The first message is usually `Pending`.
+- **Optional fields:** optional enums, strings and numbers have a `Has...` property. Check `HasPaymentMethod` before reading `PaymentMethod`, because a missing value reads as `Visa`. For message fields such as `PaymentData`, compare with `null`.
 
 ## Sample Code Repositories
 

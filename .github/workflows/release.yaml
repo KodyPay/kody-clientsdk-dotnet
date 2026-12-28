@@ -81,6 +81,12 @@ jobs:
           dotnet pack dotnet8 --configuration Release --no-restore -p:PackageVersion="${VERSION}" --output dist
         env:
           VERSION: ${{ needs.version.outputs.version }}
+      # The samples are the .NET examples of api-docs.kody.com: a package that
+      # breaks one of them is not published.
+      - name: Build samples against the package
+        run: dotnet build samples -p:KodySdkVersion="${VERSION}" --source "${PWD}/dist" --source https://api.nuget.org/v3/index.json
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: nupkg
