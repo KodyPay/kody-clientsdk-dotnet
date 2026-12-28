@@ -1,0 +1,21 @@
+<Project>
+  <!-- Shared by every sample. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <!-- Lets the samples run where only a later .NET runtime is installed. -->
+    <RollForward>Major</RollForward>
+    <Nullable>enable</Nullable>
+    <!-- Off, so that each Program.cs also compiles when it is copied into another project. -->
+    <ImplicitUsings>disable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <!-- A field that is deprecated in the API must not stop a release. -->
+    <WarningsNotAsErrors>CS0612;CS0618</WarningsNotAsErrors>
+    <!-- The latest 1.x release. The release workflow overrides this with the version that it has just packed. -->
+    <KodySdkVersion Condition="'$(KodySdkVersion)' == ''">1.*</KodySdkVersion>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="kody-dotnet8-client" Version="$(KodySdkVersion)" />
+  </ItemGroup>
+</Project>
