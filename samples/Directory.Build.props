@@ -9,6 +9,8 @@
     <!-- Off, so that each Program.cs also compiles when it is copied into another project. -->
     <ImplicitUsings>disable</ImplicitUsings>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <!-- A field that is deprecated in the API must not stop a release. -->
+    <WarningsNotAsErrors>CS0612;CS0618</WarningsNotAsErrors>
     <!-- The latest 1.x release. The release workflow overrides this with the version that it has just packed. -->
     <KodySdkVersion Condition="'$(KodySdkVersion)' == ''">1.*</KodySdkVersion>
   </PropertyGroup>
