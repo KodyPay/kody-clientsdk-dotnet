@@ -14,6 +14,7 @@ class Program
         string apiKey = Environment.GetEnvironmentVariable("KODY_API_KEY") ?? "API_KEY";
         string storeId = Environment.GetEnvironmentVariable("KODY_STORE_ID") ?? "STORE_ID";
         string preAuthId = Environment.GetEnvironmentVariable("KODY_PRE_AUTH_ID") ?? "PRE_AUTH_ID";
+        string terminalId = Environment.GetEnvironmentVariable("KODY_TERMINAL_ID") ?? "TERMINAL_ID";
         string currency = Environment.GetEnvironmentVariable("KODY_CURRENCY") ?? "GBP"; // Must match the currency of your store
 
         using var channel = GrpcChannel.ForAddress($"https://{hostname}");
@@ -27,8 +28,8 @@ class Program
             StoreId = storeId,
             PreAuthId = preAuthId,
             CaptureAmountMinorUnits = 10000, // 100.00, at most the total authorised amount
-            Currency = currency
-            // Set TerminalId for stores that settle in batches
+            Currency = currency,
+            TerminalId = terminalId // Required for stores that settle in batches
         };
 
         try

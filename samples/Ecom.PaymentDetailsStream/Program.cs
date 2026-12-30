@@ -27,8 +27,9 @@ class Program
 
         try
         {
-            // The stream sends updates until the payment reaches a final status.
-            using var call = client.PaymentDetailsStream(request, metadata, deadline: DateTime.UtcNow.AddMinutes(35));
+            // The server ends the stream after 300 seconds, even if the payment has no final status yet.
+            // That does not mean that the payment failed.
+            using var call = client.PaymentDetailsStream(request, metadata, deadline: DateTime.UtcNow.AddMinutes(6));
 
             var status = PaymentStatus.Pending;
             await foreach (var response in call.ResponseStream.ReadAllAsync())
@@ -50,7 +51,8 @@ class Program
         {
             // Rejected requests, authentication errors, timeouts and network errors.
             Console.Error.WriteLine($"Request failed: {ex.StatusCode} - {ex.Status.Detail}");
-            // The stream can end before the payment does. Call PaymentDetails for the current status.
+            // The stream can end before the payment does. Do not treat the payment as failed:
+            // call PaymentDetails for the current status.
             return 1;
         }
     }
