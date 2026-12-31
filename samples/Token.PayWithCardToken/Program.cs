@@ -28,8 +28,7 @@ class Program
             AmountMinorUnits = 2500, // 25.00
             Currency = currency,
             PaymentReference = $"token_pay_{Guid.NewGuid()}",
-            OrderId = $"order_{Guid.NewGuid()}", // Optional
-            PayerStatement = "Online Purchase" // Optional
+            OrderId = $"order_{Guid.NewGuid()}" // Optional
         };
 
         try

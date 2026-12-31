@@ -49,7 +49,9 @@ class Program
             // Rejected requests, authentication errors, timeouts and network errors.
             Console.Error.WriteLine($"Request failed: {ex.StatusCode} - {ex.Status.Detail}");
             // The outcome is unknown after a timeout or a network error. To retry, send the same
-            // idempotency UUID again, so that the request is processed only once.
+            // idempotency UUID again: the capture is not refunded twice. Do not use a new UUID.
+            // The retry can fail with Aborted, which means that the first request was received,
+            // not that the refund succeeded. If in doubt, contact Kody Support.
             Console.Error.WriteLine($"Idempotency UUID: {request.IdempotencyUuid}");
             return 1;
         }

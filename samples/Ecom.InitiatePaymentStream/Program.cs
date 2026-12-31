@@ -32,8 +32,9 @@ class Program
 
         try
         {
-            // The payment page stays open for 30 minutes by default, so allow the stream longer than that.
-            using var call = client.InitiatePaymentStream(request, metadata, deadline: DateTime.UtcNow.AddMinutes(35));
+            // The server ends the stream after 300 seconds, although the payment page stays open longer
+            // (30 minutes by default). The end of the stream does not mean that the payment failed.
+            using var call = client.InitiatePaymentStream(request, metadata, deadline: DateTime.UtcNow.AddMinutes(6));
 
             var status = PaymentStatus.Pending;
             bool paymentUrlShown = false;
@@ -64,7 +65,8 @@ class Program
         {
             // Rejected requests, authentication errors, timeouts and network errors.
             Console.Error.WriteLine($"Request failed: {ex.StatusCode} - {ex.Status.Detail}");
-            // The stream can end before the payment does. Call PaymentDetails for the current status.
+            // The stream can end before the payment does. Do not treat the payment as failed:
+            // call PaymentDetails for the current status.
             Console.Error.WriteLine($"Payment reference: {request.PaymentReference}");
             return 1;
         }
